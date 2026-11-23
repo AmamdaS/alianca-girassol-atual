@@ -1652,7 +1652,7 @@ packages:
     deprecated: Potential CWE-502 - Update to 1.3.1 or higher
 
   '@verdent/auth-js@0.1.9':
-    resolution: {integrity: sha512-tApukijXokKN0u/bNWDuFKS78aHrvOxj8xgGmYXPJWOMVmLfBicFGd99cdmazO3TzAAr0RgyNWkz4SXHOEHd8g==}
+    resolution: {integrity: sha512-tApukijXokKN0u/bNWDuFKS78aHrvOxj8xgGmYXPJWOMVmLfBicFGd99cdmazO3TzAAr0RgyNWkz4SXHOEHd8g==, tarball: https://npm.verdent.app/@verdent/auth-js/-/auth-js-0.1.9.tgz}
     peerDependencies:
       '@supabase/supabase-js': '>=2 <3'
 
