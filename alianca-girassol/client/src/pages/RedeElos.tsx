@@ -21,32 +21,17 @@ const members = [
   { name: "Mariana", region: "Nordeste", skills: ["Marketing", "Instagram"] },
   { name: "Patricia", region: "Nordeste", skills: ["Gestão", "Organização"] },
 ];
-const illustrativePosts = [
-  {
-    id: "exemplo-1",
-    author: "Ana",
-    content:
-      "Consegui uma entrevista para uma vaga com flexibilidade. Compartilhar a preparação com outras mães me ajudou a organizar minhas ideias.",
-  },
-  {
-    id: "exemplo-2",
-    author: "Fernanda",
-    content:
-      "Dica de estudo: reservar pequenos blocos da semana pode ajudar a experimentar ferramentas de criação de conteúdo no seu ritmo.",
-  },
-  {
-    id: "exemplo-3",
-    author: "Juliana",
-    content:
-      "Estou construindo uma jornada como professora de reforço. Combinar horários e entregas com antecedência faz diferença na minha rotina.",
-  },
-];
+interface CommunityPost {
+  id: string;
+  author: string;
+  content: string;
+}
 export default function RedeElos() {
   const { user, isDemo } = useAuth();
   const [tab, setTab] = useState("mural");
   const [connections, setConnections] = useState<string[]>([]);
   const [likes, setLikes] = useState<string[]>([]);
-  const [posts, setPosts] = useState(illustrativePosts);
+  const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [draft, setDraft] = useState("");
   const [report, setReport] = useState<string | null>(null);
   const [reason, setReason] = useState("");
@@ -64,10 +49,9 @@ export default function RedeElos() {
         </Link>
       </div>
       <p className="ag-notice">
-        Perfis e relatos abaixo são exemplos ilustrativos, não participantes,
-        depoimentos ou resultados reais. A publicação de perfis reais depende de
-        consentimento e de moderação, ainda não ativada. Nunca compartilhe dados
-        de crianças.
+        Os perfis abaixo são exemplos ilustrativos, não participantes reais.
+        A publicação de perfis reais depende de consentimento e de moderação,
+        ainda não ativada. Nunca compartilhe dados de crianças.
       </p>
       <nav aria-label="Seções da Rede de Elos" className="flex flex-wrap gap-2">
         {[
@@ -132,6 +116,11 @@ export default function RedeElos() {
                 Simular publicação
               </button>
             </form>
+            {posts.length === 0 && (
+              <p className="text-sm leading-7 text-slate-300">
+                Ainda não há publicações nesta tela. A comunidade real depende de moderação e consentimento.
+              </p>
+            )}
             {posts.map((post) => (
               <article
                 key={post.id}

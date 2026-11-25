@@ -133,7 +133,7 @@ export default function Capacitacao() {
             promessa de contratação ou aumento percentual de compatibilidade.
           </p>
           <p className="mt-4 text-sm font-semibold text-[#FFD287]">
-            {courses.length} cursos no catálogo · 0 alunas registradas
+            {courses.length} propostas de cursos · matrículas ainda não disponíveis
           </p>
         </div>
       </section>
@@ -141,7 +141,7 @@ export default function Capacitacao() {
         {["Em andamento", "Concluídos", "Certificados emitidos"].map(
           (label) => (
             <div className="glass-card rounded-2xl p-4 text-center" key={label}>
-              <p className="text-2xl font-bold text-[#FFD287]">0</p>
+              <p className="text-sm font-bold text-[#FFD287]">Não disponível</p>
               <p className="mt-2 text-xs leading-6 text-slate-300">{label}</p>
             </div>
           ),

@@ -198,20 +198,24 @@ export function PilotProvider({ children }: { children: ReactNode }) {
       );
     if (isDemo) {
       const now = new Date().toISOString();
+      if (
+        demo.applications.some(
+          (application) =>
+            application.job_id === jobId && application.user_id === user.id,
+        )
+      )
+        throw new Error("Você já se candidatou a esta vaga.");
+      if (!demo.jobs.some((job) => job.id === jobId && job.status === "open"))
+        throw new Error("Esta vaga foi encerrada.");
       setDemo((previous) => {
         if (
           previous.applications.some(
             (application) =>
               application.job_id === jobId && application.user_id === user.id,
-          )
+          ) ||
+          !previous.jobs.some((job) => job.id === jobId && job.status === "open")
         )
-          throw new Error("Você já se candidatou a esta vaga.");
-        if (
-          !previous.jobs.some(
-            (job) => job.id === jobId && job.status === "open",
-          )
-        )
-          throw new Error("Esta vaga foi encerrada.");
+          return previous;
         return {
           ...previous,
           applications: [

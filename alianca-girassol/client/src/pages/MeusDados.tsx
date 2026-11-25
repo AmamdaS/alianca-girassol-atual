@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import AppShell from "@/components/AppShell";
 import { Consent, errorMessage } from "@/components/PilotForms";
@@ -25,8 +25,11 @@ export default function MeusDados() {
   const [kind, setKind] = useState("access");
   const [detail, setDetail] = useState("");
   const [failure, setFailure] = useState("");
-  const loadRecords = async () => {
-    if (isDemo || !account) return;
+  const requestVersion = useRef(0);
+  const accountId = account?.id;
+  const loadRecords = useCallback(async () => {
+    const version = ++requestVersion.current;
+    if (isDemo || !accountId) return;
     const [requestResult, eventResult] = await Promise.all([
       supabase
         .from("ag_requests")
@@ -37,16 +40,22 @@ export default function MeusDados() {
         .select("*")
         .order("created_at", { ascending: false }),
     ]);
+    if (version !== requestVersion.current) return;
     if (requestResult.error || eventResult.error) {
       setFailure("Não foi possível carregar o histórico de privacidade.");
       return;
     }
+    setFailure("");
     setRequests(requestResult.data);
     setEvents(eventResult.data);
-  };
+  }, [accountId, isDemo]);
   useEffect(() => {
+    setRequests([]);
+    setEvents([]);
+    setFailure("");
     void loadRecords();
-  }, [account?.id, isDemo]);
+    return () => { requestVersion.current++; };
+  }, [loadRecords]);
   const changeConsent = async (
     key: "consent_care" | "consent_profile" | "consent_community",
     checked: boolean,
@@ -79,7 +88,9 @@ export default function MeusDados() {
       environment: isDemo ? "demonstracao" : "piloto",
       profile,
       account,
-      applications,
+      applications: profile?.user_type === "mae"
+        ? applications.filter((application) => application.user_id === profile.user_id)
+        : [],
       consent_events: events,
       requests,
     };
@@ -95,13 +106,14 @@ export default function MeusDados() {
   return (
     <AppShell title="Meus dados e privacidade" role="either">
       <div className="glass-card space-y-5 rounded-2xl p-6">
-        <h2 className="text-xl font-bold">Você controla suas escolhas</h2>
+        <h2 className="text-xl font-bold">Seu espaço de privacidade</h2>
         <p className="text-sm leading-7 text-slate-300">
-          As empresas não podem consultar sua rotina de cuidado. O contato por
-          e-mail é autorizado separadamente em cada candidatura. Revogar não
-          apaga cópias já recebidas por terceiros; solicite exclusão quando
-          necessário.
+          {profile?.user_type === "mae"
+            ? "Revise seu perfil e as escolhas de compartilhamento. O contato por e-mail é autorizado separadamente em cada candidatura."
+            : "Revise o perfil da empresa e solicite atendimento sobre os dados da conta. Dados profissionais de candidatas não fazem parte do seu arquivo de exportação."} Revogar uma autorização não apaga cópias que terceiros já tenham recebido.
         </p>
+        {isDemo && <p className="ag-notice">Demonstração: o perfil é fictício, os consentimentos não são alterados e solicitações não são enviadas à equipe.</p>}
+        <p className="text-sm leading-7 text-slate-300">O arquivo JSON contém dados disponíveis nesta tela: conta e perfil, suas candidaturas de mãe quando houver, histórico de consentimentos e metadados das solicitações. Não inclui vagas da empresa, textos das solicitações, dados de terceiros ou registros de outros serviços; não é uma exportação completa de todas as bases.</p>
         <p>
           {profile?.name} · {isDemo ? "Perfil fictício" : account?.email}
         </p>

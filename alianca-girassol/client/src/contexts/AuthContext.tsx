@@ -64,6 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const requestVersion = useRef(0);
   const loadProfile = useCallback(async () => {
     const version = ++requestVersion.current;
+    setLoading(true);
     try {
       const { data, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
@@ -72,10 +73,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!authUser) {
         setAccount(null);
         setProfile(null);
+        setError("");
         return;
       }
       setDemoRole(null);
       sessionStorage.removeItem("ag_demo_role");
+      setProfile((current) => current?.user_id === authUser.id ? current : null);
       setAccount({ id: authUser.id, email: authUser.email || "" });
       const { data: record, error: profileError } = await supabase
         .from("ag_profiles")

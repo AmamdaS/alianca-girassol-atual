@@ -128,9 +128,9 @@ export default function NossaHistoria() {
               <Users className="text-[#FFB020]" size={22} />
             </div>
             <div>
-              <h2 className="text-2xl font-black mb-4 text-[#FFB020]" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>O Impacto que Geramos</h2>
+              <h2 className="text-2xl font-black mb-4 text-[#FFB020]" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>O Impacto que Buscamos</h2>
               <p className="text-white/70 leading-relaxed text-lg">
-                Cada mãe que encontra uma oportunidade através da Aliança Girassol não apenas gera renda — ela recupera sua autonomia, sua identidade profissional e sua autoestima. E cada empresa parceira não apenas preenche uma vaga — ela constrói uma cultura mais humana, diversa e comprometida com o futuro.
+                Buscamos ampliar as escolhas profissionais de mães cuidadoras e apoiar empresas na construção de oportunidades mais inclusivas. Esses efeitos precisam ser acompanhados e validados com as participantes e os empregadores.
               </p>
             </div>
           </motion.div>

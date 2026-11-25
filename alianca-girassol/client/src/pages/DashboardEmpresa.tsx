@@ -27,7 +27,6 @@ import {
   contractOptions,
   dateLabel,
   formatOptions,
-  impactMetrics,
   money,
   nextStage,
   skillOptions,
@@ -55,14 +54,16 @@ const tabs = [
   { id: "overview", label: "Visão geral", Icon: LayoutDashboard },
   { id: "vagas", label: "Minhas vagas", Icon: Briefcase },
   { id: "candidatas", label: "Candidatas", Icon: Users },
-  { id: "esg", label: "Impacto social", Icon: BarChart3 },
+  { id: "esg", label: "Relatório ESG", Icon: BarChart3 },
 ];
 export default function DashboardEmpresa() {
   const { user, isDemo } = useAuth();
   const {
     jobs,
-    applications,
+    applications: allApplications,
     candidates,
+    loading,
+    error,
     createJob,
     closeJob,
     updateApplication,
@@ -73,17 +74,72 @@ export default function DashboardEmpresa() {
   const [job, setJob] = useState<NewJob>(initialJob);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
+  const [periodStart, setPeriodStart] = useState("");
+  const [periodEnd, setPeriodEnd] = useState("");
   const ownJobs = jobs.filter((item) => item.user_id === user?.id);
-  const metrics = impactMetrics(applications);
+  const ownJobIds = new Set(ownJobs.map((item) => item.id));
+  const applications = allApplications.filter((item) => ownJobIds.has(item.job_id));
+  const periodInvalid = !!periodStart && !!periodEnd && periodStart > periodEnd;
+  const inPeriod = (value: string | null) => {
+    if (!value || periodInvalid) return false;
+    const timestamp = new Date(value).getTime();
+    return Number.isFinite(timestamp) &&
+      (!periodStart || timestamp >= new Date(`${periodStart}T00:00:00`).getTime()) &&
+      (!periodEnd || timestamp <= new Date(`${periodEnd}T23:59:59.999`).getTime());
+  };
+  const jobsInPeriod = ownJobs.filter((item) => inPeriod(item.created_at));
+  const hiredCohort = applications.filter((item) => inPeriod(item.hired_at));
+  const eligible = hiredCohort.filter((item) => item.hired_at && Date.now() - Date.parse(item.hired_at) >= 30 * 86400000);
+  const retained = eligible.filter((item) => item.retained_at);
+  const reportMetrics = {
+    jobs: jobsInPeriod.length,
+    applications: applications.filter((item) => inPeriod(item.created_at)).length,
+    interviews: applications.filter((item) => inPeriod(item.interview_at)).length,
+    offers: applications.filter((item) => inPeriod(item.offer_at)).length,
+    hires: hiredCohort.length,
+    eligible: eligible.length,
+    retained: retained.length,
+  };
+  const hires = applications.filter((item) => item.hired_at).length;
+  const openJobs = ownJobs.filter((item) => item.status === "open").length;
   const cards = [
-    { label: "Candidaturas", value: metrics.applications },
-    { label: "Entrevistas registradas", value: metrics.interviews },
-    { label: "Contratações registradas", value: metrics.hires },
-    {
-      label: "Retenção em 30 dias",
-      value: metrics.retention === null ? "Sem base" : `${metrics.retention}%`,
-    },
+    { label: "Vagas abertas", value: openJobs },
+    { label: "Candidaturas", value: applications.length },
+    { label: "Entrevistas registradas", value: applications.filter((item) => item.interview_at).length },
+    { label: "Contratações registradas", value: hires },
   ];
+  const reportCards = [
+    { label: "Vagas publicadas", value: reportMetrics.jobs },
+    { label: "Candidaturas recebidas", value: reportMetrics.applications },
+    { label: "Entrevistas registradas", value: reportMetrics.interviews },
+    { label: "Propostas registradas", value: reportMetrics.offers },
+    { label: "Contratações registradas", value: reportMetrics.hires },
+    { label: "Permanências confirmadas", value: reportMetrics.retained },
+  ];
+  const reportUnavailable = loading || !!error || periodInvalid;
+  const periodLabel = `${periodStart ? new Date(`${periodStart}T00:00:00`).toLocaleDateString("pt-BR") : "início dos registros"} a ${periodEnd ? new Date(`${periodEnd}T00:00:00`).toLocaleDateString("pt-BR") : "data de emissão"}`;
+  const exportReport = () => {
+    if (reportUnavailable) return;
+    const rows = [
+      ["Relatório de indicadores sociais — Aliança Girassol", isDemo ? "Dados simulados" : "Registros declarados do piloto"],
+      ["Empresa", user?.name || ""],
+      ["Período", periodLabel],
+      ["Emitido em", dateLabel(new Date().toISOString())],
+      ...reportCards.map((card) => [card.label, String(card.value)]),
+      ...formatOptions.map((format) => [`Vagas publicadas — ${format}`, String(jobsInPeriod.filter((item) => item.format === format).length)]),
+      ["Contratações elegíveis para verificação após 30 dias", String(reportMetrics.eligible)],
+      ["Permanências sem confirmação", String(reportMetrics.eligible - reportMetrics.retained)],
+      ["Fonte e limitações", "Registros da empresa; etapas declaradas, não auditadas. Não constitui certificação ESG. Permanência avaliada na data de emissão para contratações do período."],
+      ["Horas trabalhadas, renda, famílias impactadas e capacitações", "Não apurados"],
+    ];
+    const csv = rows.map((row) => row.map((value) => `"${(/^[\s]*[=+\-@\t\r]/.test(value) ? "'" : "") + value.replace(/"/g, '""')}"`).join(";")).join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "alianca-girassol-indicadores-sociais.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  };
   const saveJob = async (event: FormEvent) => {
     event.preventDefault();
     setFailure("");
@@ -123,7 +179,7 @@ export default function DashboardEmpresa() {
     <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
       {cards.map((card) => (
         <div key={card.label} className="glass-card rounded-2xl p-5">
-          <div className="text-3xl font-bold text-[#FFD287]">{card.value}</div>
+          <div className="text-3xl font-bold text-[#FFD287]">{loading || error ? "—" : card.value}</div>
           <div className="mt-3 text-sm text-slate-300">{card.label}</div>
         </div>
       ))}
@@ -171,15 +227,9 @@ export default function DashboardEmpresa() {
         <div className="space-y-6">
           {metricsView}
           <div className="glass-card space-y-4 rounded-2xl p-6">
-            <h3 className="text-lg font-bold">Resumo do piloto</h3>
+            <h3 className="text-lg font-bold">Resumo da empresa</h3>
             <p className="text-slate-300">
-              {ownJobs.filter((item) => item.status === "open").length}{" "}
-              {ownJobs.filter((item) => item.status === "open").length === 1
-                ? "vaga aberta"
-                : "vagas abertas"}{" "}
-              · {applications.length}{" "}
-              {applications.length === 1 ? "candidatura" : "candidaturas"} ·{" "}
-              {metrics.hires} {metrics.hires === 1 ? "contratada" : "contratadas"}.
+              {loading || error ? "Os registros estão indisponíveis no momento." : `${openJobs} ${openJobs === 1 ? "vaga aberta" : "vagas abertas"} · ${applications.length} ${applications.length === 1 ? "candidatura" : "candidaturas"} · ${hires} ${hires === 1 ? "contratação registrada" : "contratações registradas"}.`}
             </p>
             <p className="text-sm leading-7 text-slate-300">
               Metas propostas: 20–50 mães e 5–10 PMEs. São metas, não resultados
@@ -193,6 +243,22 @@ export default function DashboardEmpresa() {
             >
               Atualizar registros
             </button>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <section className="glass-card rounded-2xl p-6">
+              <h3 className="text-lg font-bold">Etapas atuais das candidaturas</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-300">Quantidade em cada etapa agora, incluindo candidaturas retiradas.</p>
+              <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {(Object.entries(stages) as [Stage, string][]).map(([stage, label]) => <div key={stage} className="rounded-xl bg-white/5 p-3"><p className="text-xl font-bold text-[#FFD287]">{loading || error ? "—" : applications.filter((item) => item.status === stage).length}</p><p className="mt-1 text-xs text-slate-300">{label}</p></div>)}
+              </div>
+              <button onClick={() => setTab("candidatas")} className="mt-5 text-sm font-semibold text-[#FFD287] underline">Ver candidaturas</button>
+            </section>
+            <section className="glass-card rounded-2xl p-6">
+              <h3 className="text-lg font-bold">Oportunidades e impacto</h3>
+              <p className="mt-3 text-sm leading-7 text-slate-300">Acompanhe suas vagas por formato e gere um relatório de indicadores sociais com período e metodologia.</p>
+              <div className="mt-4 space-y-2 text-sm text-slate-300">{formatOptions.map((format) => <p key={format}>{format}: <strong className="text-white">{loading || error ? "—" : ownJobs.filter((item) => item.status === "open" && item.format === format).length}</strong> vagas abertas</p>)}</div>
+              <button onClick={() => setTab("esg")} className="mt-5 text-sm font-semibold text-[#FFD287] underline">Abrir relatório ESG</button>
+            </section>
           </div>
         </div>
       )}
@@ -389,65 +455,47 @@ export default function DashboardEmpresa() {
       )}
       {tab === "esg" && (
         <section className="ag-report space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <h3 className="text-xl font-bold">Relatório de impacto social</h3>
-            <button
-              className="ag-button ag-button-secondary print:hidden"
-              onClick={() => window.print()}
-            >
-              Exportar relatório (PDF)
-            </button>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div><h3 className="text-xl font-bold">Relatório ESG: inclusão produtiva</h3><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">Indicadores sociais baseados nos registros da sua empresa. Não é uma certificação ou auditoria ESG.</p></div>
+            <div className="flex flex-wrap gap-3 print:hidden">
+              <button disabled={reportUnavailable} className="ag-button ag-button-secondary" onClick={() => window.print()}>Imprimir / salvar PDF</button>
+              <button disabled={reportUnavailable} className="ag-button ag-button-secondary" onClick={exportReport}>Baixar CSV</button>
+            </div>
           </div>
-          <p className="text-sm text-slate-300">
-            Empresa: {user?.name} · Emitido em{" "}
-            {dateLabel(new Date().toISOString())} ·{" "}
-            {isDemo ? "DADOS SIMULADOS" : "Registros do piloto"}
-          </p>
-          {metricsView}
-          <dl className="ag-summary">
-            <dt>Candidaturas</dt>
-            <dd>
-              Total de candidaturas únicas recebidas, incluindo retiradas no
-              histórico.
-            </dd>
-            <dt>Entrevistas</dt>
-            <dd>
-              Candidaturas com registro da etapa de entrevista, inclusive as que
-              avançaram.
-            </dd>
-            <dt>Contratações</dt>
-            <dd>
-              Candidaturas com contratação registrada pela empresa. Não
-              representam vínculos auditados externamente.
-            </dd>
-            <dt>Retenção em 30 dias</dt>
-            <dd>
-              {metrics.retained} registros confirmados entre {metrics.eligible}{" "}
-              contratações com pelo menos 30 dias. Sem base elegível, não há
-              percentual. Confirmação declarada pela empresa.
-            </dd>
-            <dt>Horas e renda geradas</dt>
-            <dd>
-              Não apuradas. Não há registros de horas trabalhadas ou pagamentos;
-              salários de vagas não são tratados como renda gerada.
-            </dd>
-            <dt>Período e fonte</dt>
-            <dd>
-              Todos os registros disponíveis desta empresa até a emissão.{" "}
-              {isDemo
-                ? "Armazenamento local temporário da demonstração."
-                : "Base compartilhada de vagas e candidaturas do piloto."}
-            </dd>
-          </dl>
-          <p className="ag-notice">
-            Metas de validação: 20–50 mães e 5–10 PMEs. Indicadores não
-            constituem certificação ESG. Sem dados suficientes, exibe-se zero ou
-            “Sem base”.
-          </p>
-          <p className="text-xs text-slate-300 print:hidden">
-            Na janela de impressão, escolha “Salvar como PDF”. O relatório não
-            inclui nomes ou contatos das candidatas.
-          </p>
+          <div className="glass-card grid gap-4 rounded-2xl p-5 sm:grid-cols-2 print:hidden">
+            <label className="ag-field"><span>De</span><input type="date" value={periodStart} onChange={(event) => setPeriodStart(event.target.value)} /></label>
+            <label className="ag-field"><span>Até</span><input type="date" value={periodEnd} onChange={(event) => setPeriodEnd(event.target.value)} /></label>
+            <p className="text-xs leading-6 text-slate-300 sm:col-span-2">Deixe as datas vazias para incluir todos os registros. Cada indicador usa a data da respectiva etapa.</p>
+          </div>
+          {periodInvalid && <p role="alert" className="ag-notice">A data inicial deve ser anterior ou igual à data final.</p>}
+          {reportUnavailable ? <p className="ag-notice">{periodInvalid ? "Corrija o período para visualizar e exportar o relatório." : "Aguarde o carregamento dos registros ou atualize a conexão para visualizar o relatório."}</p> : <>
+            <p className="text-sm leading-6 text-slate-300">Empresa: {user?.name} · Período: {periodLabel} · Emitido em {dateLabel(new Date().toISOString())} · <strong>{isDemo ? "DADOS SIMULADOS" : "Registros declarados do piloto"}</strong></p>
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+              {reportCards.map((card) => <div key={card.label} className="glass-card rounded-2xl p-5"><div className="text-3xl font-bold text-[#FFD287]">{card.value}</div><div className="mt-3 text-sm text-slate-300">{card.label}</div></div>)}
+            </div>
+            <div className="glass-card rounded-2xl p-6">
+              <h4 className="text-lg font-bold">Vagas publicadas por formato</h4>
+              <p className="mt-2 text-sm leading-6 text-slate-300">Vagas criadas no período, estejam abertas ou encerradas na data de emissão.</p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-3">{formatOptions.map((format) => <div key={format} className="rounded-xl bg-white/5 p-4"><p className="text-2xl font-bold text-[#FFD287]">{jobsInPeriod.filter((item) => item.format === format).length}</p><p className="mt-1 text-sm text-slate-300">{format}</p></div>)}</div>
+            </div>
+            <div className="glass-card rounded-2xl p-6">
+              <h4 className="text-lg font-bold">Acompanhamento após 30 dias</h4>
+              <p className="mt-3 text-sm leading-7 text-slate-300">Entre as contratações registradas no período, {reportMetrics.eligible} completaram pelo menos 30 dias até a emissão. Destas, {reportMetrics.retained} têm permanência confirmada e {reportMetrics.eligible - reportMetrics.retained} ainda não têm confirmação. A ausência de confirmação não significa desligamento.</p>
+            </div>
+            <div className="glass-card rounded-2xl p-6">
+              <h4 className="mb-5 text-lg font-bold">Metodologia e limites</h4>
+              <dl className="ag-summary">
+                <dt>Fonte e período</dt><dd>{isDemo ? "Dados fictícios armazenados temporariamente nesta sessão." : "Vagas e candidaturas registradas na base do piloto para a empresa."} Cada etapa é contada pela data em que foi registrada, inclusive em candidaturas que avançaram ou foram retiradas.</dd>
+                <dt>Vagas e candidaturas</dt><dd>Vagas pela data de publicação; candidaturas pela data de envio. São contagens de registros, não de pessoas únicas.</dd>
+                <dt>Entrevistas, propostas e contratações</dt><dd>Etapas registradas pela empresa no período. Os números não são vínculos ou resultados auditados externamente e podem envolver candidaturas enviadas antes do período.</dd>
+                <dt>Permanência</dt><dd>Contratações do período que completaram 30 dias até a emissão, com confirmação registrada pela empresa até o momento. O acompanhamento pode ocorrer depois do período selecionado.</dd>
+                <dt>Horas, renda e famílias</dt><dd>Não apuradas: os dados disponíveis não comprovam horas trabalhadas, pagamentos, renda gerada ou famílias impactadas.</dd>
+                <dt>Capacitação e ESG</dt><dd>Conclusões de capacitação não estão disponíveis neste relatório. A contribuição pretendida aos ODS 5, 8 e 10 não equivale a certificação ESG.</dd>
+              </dl>
+            </div>
+            <p className="ag-notice">O relatório não inclui nomes, contatos ou dados de cuidado das candidatas. Indicadores sem registros são exibidos como zero; informações não coletadas aparecem como não apuradas.</p>
+            <p className="text-xs text-slate-300 print:hidden">Para gerar o PDF, selecione “Salvar como PDF” na janela de impressão. O CSV contém apenas indicadores agregados.</p>
+          </>}
         </section>
       )}
       <Dialog

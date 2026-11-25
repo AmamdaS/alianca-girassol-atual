@@ -8,9 +8,11 @@ import { AuthProvider } from "./contexts/AuthContext";
 import { PilotProvider } from "./contexts/PilotContext";
 import Home from "./pages/Home";
 import NossaHistoria from "./pages/NossaHistoria";
+import Projeto from "./pages/Projeto";
 import ComoFunciona from "./pages/ComoFunciona";
 import LoginMae from "./pages/LoginMae";
 import LoginEmpresa from "./pages/LoginEmpresa";
+import ParaEmpresas from "./pages/ParaEmpresas";
 import CadastroMae from "./pages/CadastroMae";
 import CadastroEmpresa from "./pages/CadastroEmpresa";
 import DashboardMae from "./pages/DashboardMae";
@@ -28,7 +30,9 @@ function Router() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/nossa-historia" component={NossaHistoria} />
+      <Route path="/projeto" component={Projeto} />
       <Route path="/como-funciona" component={ComoFunciona} />
+      <Route path="/empresas" component={ParaEmpresas} />
       <Route path="/login/mae" component={LoginMae} />
       <Route path="/login/empresa" component={LoginEmpresa} />
       <Route path="/cadastro/mae" component={CadastroMae} />

@@ -324,6 +324,26 @@
     animation: float-sunflower 4s ease-in-out infinite;
   }
 
+  @keyframes project-sunflower-rise {
+    0% {
+      opacity: 0;
+      transform: translate(0, 0) rotate(0deg);
+    }
+    12%, 80% {
+      opacity: 0.65;
+    }
+    50% {
+      transform: translate(14px, -55vh) rotate(20deg);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-10px, calc(-100vh - 3rem)) rotate(-15deg);
+    }
+  }
+  .project-sunflower {
+    animation: project-sunflower-rise 18s linear infinite;
+  }
+
   /* Sunflower particle burst */
   @keyframes particle-burst {
     0% {
