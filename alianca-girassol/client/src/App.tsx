@@ -1,29 +1,34 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/NotFound";
+import { lazy, Suspense } from "react";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { AuthProvider } from "./contexts/AuthContext";
 import { PilotProvider } from "./contexts/PilotContext";
-import Home from "./pages/Home";
-import NossaHistoria from "./pages/NossaHistoria";
-import Projeto from "./pages/Projeto";
-import ComoFunciona from "./pages/ComoFunciona";
-import LoginMae from "./pages/LoginMae";
-import LoginEmpresa from "./pages/LoginEmpresa";
-import ParaEmpresas from "./pages/ParaEmpresas";
-import CadastroMae from "./pages/CadastroMae";
-import CadastroEmpresa from "./pages/CadastroEmpresa";
-import DashboardMae from "./pages/DashboardMae";
-import DashboardEmpresa from "./pages/DashboardEmpresa";
-import Vagas from "./pages/Vagas";
-import Capacitacao from "./pages/Capacitacao";
-import RedeElos from "./pages/RedeElos";
-import AssistenteIA from "./pages/AssistenteIA";
-import ComeceFree from "./pages/ComeceFree";
-import MeusDados from "./pages/MeusDados";
-import Privacidade, { Conduta } from "./pages/Privacidade";
+const Home = lazy(() => import("./pages/Home"));
+const NossaHistoria = lazy(() => import("./pages/NossaHistoria"));
+const Projeto = lazy(() => import("./pages/Projeto"));
+const ComoFunciona = lazy(() => import("./pages/ComoFunciona"));
+const LoginMae = lazy(() => import("./pages/LoginMae"));
+const LoginEmpresa = lazy(() => import("./pages/LoginEmpresa"));
+const ParaEmpresas = lazy(() => import("./pages/ParaEmpresas"));
+const CadastroMae = lazy(() => import("./pages/CadastroMae"));
+const CadastroEmpresa = lazy(() => import("./pages/CadastroEmpresa"));
+const DashboardMae = lazy(() => import("./pages/DashboardMae"));
+const DashboardEmpresa = lazy(() => import("./pages/DashboardEmpresa"));
+const Vagas = lazy(() => import("./pages/Vagas"));
+const Capacitacao = lazy(() => import("./pages/Capacitacao"));
+const RedeElos = lazy(() => import("./pages/RedeElos"));
+const AssistenteIA = lazy(() => import("./pages/AssistenteIA"));
+const ComeceFree = lazy(() => import("./pages/ComeceFree"));
+const MeusDados = lazy(() => import("./pages/MeusDados"));
+const Administracao = lazy(() => import("./pages/Administracao"));
+const Privacidade = lazy(() => import("./pages/Privacidade"));
+const Conduta = lazy(() =>
+  import("./pages/Privacidade").then((module) => ({ default: module.Conduta })),
+);
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 function Router() {
   return (
@@ -42,6 +47,7 @@ function Router() {
       <Route path="/vagas/:id" component={Vagas} />
       <Route path="/vagas" component={Vagas} />
       <Route path="/meus-dados" component={MeusDados} />
+      <Route path="/administracao" component={Administracao} />
       <Route path="/privacidade" component={Privacidade} />
       <Route path="/conduta" component={Conduta} />
       <Route path="/capacitacao" component={Capacitacao} />
@@ -62,7 +68,15 @@ function App() {
           <TooltipProvider>
             <Toaster />
             <PilotProvider>
-              <Router />
+              <Suspense
+                fallback={
+                  <div role="status" className="min-h-screen p-8 text-center">
+                    Carregando página...
+                  </div>
+                }
+              >
+                <Router />
+              </Suspense>
             </PilotProvider>
           </TooltipProvider>
         </AuthProvider>

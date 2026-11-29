@@ -139,10 +139,12 @@ export default function ComoFunciona() {
                 Compatibilidade explicável.
               </h2>
               <p className="mt-5 leading-8 text-slate-300">
-                O cálculo combina habilidades, formato, horas, janelas, renda
-                mínima, contrato e localização, somando até 100 pontos. Não
-                utiliza diagnósticos, não exige divulgar cuidado a empresas e
-                não bloqueia candidaturas.
+                A comparação usa competências, disponibilidade, modalidade e
+                localização quando aplicável. A experiência ainda não entra no
+                cálculo porque não é informada de forma estruturada na vaga. O
+                resultado indica o percentual dos pesos comparados, sem usar
+                diagnósticos ou bloquear candidaturas. Renda e contrato
+                continuam disponíveis nos filtros.
               </p>
               <p className="mt-4 text-sm leading-7 text-slate-300">
                 É uma regra transparente, não uma IA treinada nem uma

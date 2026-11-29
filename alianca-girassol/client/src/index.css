@@ -194,6 +194,7 @@
     left: 8px;
     z-index: 100;
     transform: translateY(-150%);
+    transition: none !important;
     padding: 12px 20px;
     border-radius: 8px;
     background: #ffb020;
@@ -201,7 +202,7 @@
     font-weight: 700;
   }
   .ag-skip-link:focus {
-    transform: translateY(0);
+    transform: translateY(0) !important;
   }
   @media (min-width: 640px) {
     .ag-container {

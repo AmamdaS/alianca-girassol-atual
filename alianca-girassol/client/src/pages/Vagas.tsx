@@ -21,13 +21,14 @@ import {
   contractOptions,
   formatOptions,
   girassolIndex,
-  money,
+  salaryLabel,
   stages,
 } from "@/lib/pilot";
 
 export default function Vagas() {
   const { profile, isDemo } = useAuth();
-  const { jobs, applications, saved, apply, toggleSaved, loading } = usePilot();
+  const { jobs, applications, saved, apply, toggleSaved, loading, error } =
+    usePilot();
   const [, params] = useRoute("/vagas/:id");
   const [, navigate] = useLocation();
   const [filters, setFilters] = useState({
@@ -188,11 +189,13 @@ export default function Vagas() {
           Limpar filtros
         </button>
       </section>
-      <p role="status" className="text-sm text-slate-300">
-        {filtered.length}{" "}
-        {filtered.length === 1 ? "vaga encontrada" : "vagas encontradas"}
-      </p>
-      {!filtered.length && !loading && (
+      {!loading && !error && (
+        <p role="status" className="text-sm text-slate-300">
+          {filtered.length}{" "}
+          {filtered.length === 1 ? "vaga encontrada" : "vagas encontradas"}
+        </p>
+      )}
+      {!filtered.length && !loading && !error && (
         <div className="ag-notice">
           Nenhuma vaga corresponde aos filtros. Você pode limpar os filtros ou
           voltar mais tarde.
@@ -231,7 +234,7 @@ export default function Vagas() {
                 job.city,
                 job.contract,
                 `${job.weekly_hours}h/semana`,
-                `${money(job.salary)}/mês`,
+                salaryLabel(job.salary),
               ].map((text) => (
                 <span key={text} className="rounded-lg bg-white/8 px-2 py-1.5">
                   {text}
@@ -244,7 +247,14 @@ export default function Vagas() {
             <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
               <span className="text-xs font-semibold text-[#FFD287]">
                 Índice Girassol:{" "}
-                {profile ? girassolIndex(job, profile.data).score : 0}%
+                {profile
+                  ? (() => {
+                      const match = girassolIndex(job, profile.data);
+                      return match.score === null
+                        ? "dados insuficientes"
+                        : `${match.score}% · ${match.available}% dos pesos comparados`;
+                    })()
+                  : "dados insuficientes"}
                 {isDemo ? " · exemplo" : ""}
               </span>
               <Link
@@ -295,13 +305,19 @@ export default function Vagas() {
                 </dd>
                 <dt>Contrato e remuneração</dt>
                 <dd>
-                  {selectedJob.contract} · {money(selectedJob.salary)}/mês
+                  {selectedJob.contract} · {salaryLabel(selectedJob.salary)}
                 </dd>
-                <dt>Jornada</dt>
+                <dt>Jornada e janelas</dt>
                 <dd>
                   {selectedJob.weekly_hours}h/semana ·{" "}
                   {selectedJob.windows.join(", ")}
                 </dd>
+                <dt>Dias de trabalho</dt>
+                <dd>{selectedJob.work_days || "Não informado"}</dd>
+                <dt>Horários e compromissos fixos</dt>
+                <dd>{selectedJob.schedule_details || "Não informado"}</dd>
+                <dt>Requisitos profissionais</dt>
+                <dd>{selectedJob.requirements || "Não informado"}</dd>
                 <dt>Flexibilidade e imprevistos</dt>
                 <dd>{selectedJob.flexibility}</dd>
                 <dt>Prazo informado pela empresa</dt>
@@ -310,6 +326,10 @@ export default function Vagas() {
                   candidatura
                 </dd>
               </dl>
+              <p className="text-xs leading-6 text-slate-300">
+                Modalidade indica onde o trabalho acontece; flexibilidade de
+                horário depende dos compromissos e condições informados acima.
+              </p>
               <p className="text-sm leading-7 text-slate-200">
                 {selectedJob.description}
               </p>
@@ -318,26 +338,37 @@ export default function Vagas() {
               </p>
               <details className="rounded-xl border border-[#FFB020]/30 p-4">
                 <summary className="cursor-pointer text-sm font-bold text-[#FFD287]">
-                  Índice Girassol: {index?.score}% — entenda os fatores
+                  Índice Girassol:{" "}
+                  {index?.score == null
+                    ? "dados insuficientes"
+                    : `${index.score}%`}{" "}
+                  — entenda os fatores
                 </summary>
                 <ul className="mt-4 space-y-2 text-sm text-slate-200">
                   {index?.factors.map((factor) => (
-                    <li
-                      key={factor.label}
-                      className="flex justify-between gap-4"
-                    >
-                      <span>{factor.label}</span>
-                      <span>
-                        {factor.points}/{factor.max}
-                      </span>
+                    <li key={factor.label} className="space-y-1">
+                      <div className="flex justify-between gap-4">
+                        <span>{factor.label}</span>
+                        <span>
+                          {factor.points === null
+                            ? "Não calculado"
+                            : `${Number(factor.points.toFixed(1))}/${factor.max}`}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-300">{factor.detail}</p>
                     </li>
                   ))}
                 </ul>
                 <p className="mt-4 text-xs leading-6 text-slate-300">
-                  Critérios fixos com soma de 100 pontos. Não usa diagnóstico,
-                  intensidade de cuidado nem IA generativa. A pontuação é
-                  mostrada somente para você e não impede candidaturas.{" "}
-                  {isDemo && "Calculada com um perfil fictício."}
+                  Pesos iniciais: competências 35%, disponibilidade 30%,
+                  modalidade 20%, experiência 10% e localização 5%. O resultado
+                  usa somente critérios informados e aplicáveis (
+                  {index?.available ?? 0}% dos pesos); experiência ainda não é
+                  calculada. Não usa diagnóstico, intensidade de cuidado ou IA
+                  generativa. A pontuação não representa chance de contratação
+                  nem impede candidaturas; uma pessoa deve avaliar cada caso.
+                  Renda e tipo de contrato podem ser consultados nos detalhes e
+                  filtros. {isDemo && "Calculada com um perfil fictício."}
                 </p>
               </details>
               {application ? (

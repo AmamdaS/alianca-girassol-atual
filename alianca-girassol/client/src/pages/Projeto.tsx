@@ -732,10 +732,10 @@ export default function Projeto() {
                 <p className="mt-2 text-xs leading-6 text-[#526071]">Na tabela, selecione o percentual de pessoas com diagnóstico de autismo e o grupo de 5 a 9 anos.</p>
               </article>
               <article className="rounded-xl border border-[#e4ddca] bg-white p-6">
-                <h3 className="font-bold">Mães de crianças com TEA e trabalho</h3>
-                <p className="mt-3 text-sm leading-7 text-[#526071]">Um estudo de Roiz e Figueiredo, publicado em 2023, ouviu 11 mães de crianças com TEA de 2 a 9 anos. A maioria relatou dificuldades para trabalhar relacionadas às demandas de cuidado.</p>
-                <p className="mt-3 text-xs leading-6 text-[#526071]">A pesquisa foi realizada com uma pequena amostra, com coleta entre 2020 e 2021; seus resultados não representam todas as mães, nem especificamente Belo Horizonte ou participantes da Aliança.</p>
-                <a href="https://www.scielo.br/j/cadbto/a/STMpXVZhRcfwYLKjxy4KdWF/?lang=pt" target="_blank" rel="noopener noreferrer" className="mt-4 inline-block text-sm font-bold text-[#8b5e11] underline">Roiz e Figueiredo · Cadernos Brasileiros de Terapia Ocupacional, 2023 ↗</a>
+                <h3 className="font-bold">Mães, cuidado e participação no trabalho</h3>
+                <p className="mt-3 text-sm leading-7 text-[#526071]">Soares e colaboradores (2020) analisaram dados da Pesquisa Nacional de Saúde de 2013, realizada com participação do IBGE. O estudo incluiu 13.866 mães, com 66 no recorte de filhos com autismo dentro do grupo com deficiência intelectual, e identificou uma associação entre esse recorte e menor participação das mães no trabalho.</p>
+                <p className="mt-3 text-xs leading-6 text-[#526071]">O recorte não representa todas as mães de crianças autistas, nem indica uma taxa de desemprego ou prova uma relação de causa. Autismo não implica deficiência intelectual. A análise foi feita pelos autores do artigo, não pelo IBGE, e não mede resultados da Aliança.</p>
+                <a href="https://www.scielo.br/j/rbepop/a/nhQvb7sfTggwxtNCzmp5KHQ/?format=html&amp;lang=pt" target="_blank" rel="noopener noreferrer" className="mt-4 inline-block text-sm font-bold text-[#8b5e11] underline">Ler o estudo publicado na SciELO ↗</a>
               </article>
               <article className="rounded-xl border border-[#e4ddca] bg-white p-6">
                 <h3 className="font-bold">Relatório de análise do projeto</h3>

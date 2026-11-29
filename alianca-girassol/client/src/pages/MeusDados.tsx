@@ -112,7 +112,7 @@ export default function MeusDados() {
             ? "Revise seu perfil e as escolhas de compartilhamento. O contato por e-mail é autorizado separadamente em cada candidatura."
             : "Revise o perfil da empresa e solicite atendimento sobre os dados da conta. Dados profissionais de candidatas não fazem parte do seu arquivo de exportação."} Revogar uma autorização não apaga cópias que terceiros já tenham recebido.
         </p>
-        {isDemo && <p className="ag-notice">Demonstração: o perfil é fictício, os consentimentos não são alterados e solicitações não são enviadas à equipe.</p>}
+        {isDemo && <p className="ag-notice">Demonstração: use apenas dados fictícios. A edição do perfil e a autorização profissional simulada ficam nesta aba; nenhum consentimento real é registrado e solicitações não são enviadas à equipe.</p>}
         <p className="text-sm leading-7 text-slate-300">O arquivo JSON contém dados disponíveis nesta tela: conta e perfil, suas candidaturas de mãe quando houver, histórico de consentimentos e metadados das solicitações. Não inclui vagas da empresa, textos das solicitações, dados de terceiros ou registros de outros serviços; não é uma exportação completa de todas as bases.</p>
         <p>
           {profile?.name} · {isDemo ? "Perfil fictício" : account?.email}

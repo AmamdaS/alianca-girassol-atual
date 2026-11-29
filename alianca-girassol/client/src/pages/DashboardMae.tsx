@@ -4,10 +4,11 @@ import { motion, useReducedMotion } from "framer-motion";
 import { BookOpen, Bot, Briefcase, Users } from "lucide-react";
 import { toast } from "sonner";
 import AppShell from "@/components/AppShell";
+import RetentionTimeline from "@/components/RetentionTimeline";
 import { errorMessage } from "@/components/PilotForms";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePilot } from "@/contexts/PilotContext";
-import { dateLabel, girassolIndex, money, stages } from "@/lib/pilot";
+import { calendarDateLabel, dateLabel, girassolIndex, interviewDateLabel, interviewTimezones, isActiveSelection, salaryLabel, stages } from "@/lib/pilot";
 
 function SunflowerCelebration() {
   const [visible, setVisible] = useState(true);
@@ -47,15 +48,22 @@ function SunflowerCelebration() {
 
 export default function DashboardMae() {
   const { user, profile, isDemo } = useAuth();
-  const { jobs, applications, saved, updateApplication, revokeContact } =
-    usePilot();
+  const {
+    jobs,
+    applications,
+    saved,
+    updateApplication,
+    revokeContact,
+    loading,
+    error,
+  } = usePilot();
   const openJobs = jobs.filter((job) => job.status === "open");
   const featured = profile
     ? [...openJobs]
         .sort(
           (first, second) =>
-            girassolIndex(second, profile.data).score -
-            girassolIndex(first, profile.data).score,
+            (girassolIndex(second, profile.data).score ?? -1) -
+            (girassolIndex(first, profile.data).score ?? -1),
         )
         .slice(0, 3)
     : [];
@@ -77,12 +85,18 @@ export default function DashboardMae() {
             Olá, {user?.name.split(" ")[0]}.
           </h2>
           <p className="mt-4 max-w-md text-sm leading-7 text-slate-200">
-            {openJobs.length}{" "}
-            {openJobs.length === 1
-              ? "oportunidade disponível"
-              : "oportunidades disponíveis"}{" "}
-            {isDemo ? "nesta demonstração" : "no piloto"}. Explore as condições
-            antes de dar seu próximo passo.
+            {loading || error ? (
+              "Confira as oportunidades disponíveis."
+            ) : (
+              <>
+                {openJobs.length}{" "}
+                {openJobs.length === 1
+                  ? "oportunidade disponível"
+                  : "oportunidades disponíveis"}{" "}
+                {isDemo ? "nesta demonstração" : "no piloto"}. Explore as
+                condições antes de dar seu próximo passo.
+              </>
+            )}
           </p>
         </div>
       </section>
@@ -90,7 +104,10 @@ export default function DashboardMae() {
         {[
           {
             title: "Ver vagas",
-            detail: `${openJobs.length} disponíveis`,
+            detail:
+              loading || error
+                ? "Consulte as vagas"
+                : `${openJobs.length} disponíveis`,
             href: "/vagas",
             Icon: Briefcase,
           },
@@ -124,6 +141,16 @@ export default function DashboardMae() {
           </Link>
         ))}
       </div>
+      {isDemo && (
+        <div className="ag-notice flex flex-wrap items-center justify-between gap-3">
+          <span>
+            Edite somente dados fictícios para experimentar a compatibilidade.
+          </span>
+          <Link href="/cadastro/mae" className="ag-button ag-button-secondary">
+            Editar perfil de demonstração
+          </Link>
+        </div>
+      )}
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-bold">Oportunidades para explorar</h2>
@@ -131,7 +158,7 @@ export default function DashboardMae() {
             Ver todas · {saved.length} salvas
           </Link>
         </div>
-        {!featured.length && (
+        {!featured.length && !loading && !error && (
           <p className="ag-notice">
             Ainda não há vagas abertas. Seu perfil está pronto para as próximas
             oportunidades.
@@ -146,12 +173,18 @@ export default function DashboardMae() {
               <h3 className="font-bold">{job.title}</h3>
               <p className="mt-2 text-sm text-slate-300">
                 {job.company} · {job.format} · {job.contract} ·{" "}
-                {money(job.salary)}/mês
+                {salaryLabel(job.salary)}
               </p>
               <p className="mt-3 text-xs text-[#FFD287]">
                 Índice Girassol:{" "}
-                {profile ? girassolIndex(job, profile.data).score : 0}% ·
-                critérios disponíveis na vaga
+                {profile
+                  ? (() => {
+                      const match = girassolIndex(job, profile.data);
+                      return match.score === null
+                        ? "dados insuficientes"
+                        : `${match.score}% · ${match.available}% dos pesos comparados`;
+                    })()
+                  : "dados insuficientes"}
                 {isDemo ? " · perfil fictício" : ""}
               </p>
             </div>
@@ -166,9 +199,9 @@ export default function DashboardMae() {
       </section>
       <section className="space-y-4">
         <h2 className="text-xl font-bold">
-          Minhas candidaturas ({applications.length})
+          Minhas candidaturas{!loading && !error && ` (${applications.length})`}
         </h2>
-        {!applications.length && (
+        {!applications.length && !loading && !error && (
           <p className="ag-notice">
             Nenhuma candidatura registrada. Ao se candidatar, acompanhe aqui as
             etapas e datas.
@@ -189,6 +222,42 @@ export default function DashboardMae() {
                   {stages[application.status]}
                 </span>
               </div>
+              <p className="text-sm text-slate-300">{job?.company || "Empresa indisponível"}</p>
+              {(application.status === "interview" || application.interview) && (
+                <section aria-label="Detalhes da entrevista" className="rounded-xl border border-[#FFB020]/30 bg-[#FFB020]/5 p-4">
+                  <h4 className="font-bold">Entrevista</h4>
+                  {application.interview ? (
+                    <dl className="ag-summary mt-4">
+                      <dt>Empresa e vaga</dt><dd>{job?.company || "Empresa indisponível"} · {job?.title || "Vaga indisponível"}</dd>
+                      <dt>Data</dt><dd>{interviewDateLabel(application.interview)}</dd>
+                      <dt>Horário e fuso</dt><dd>{application.interview.time} · {interviewTimezones.find((item) => item.value === application.interview?.timezone)?.label}</dd>
+                      <dt>Modalidade</dt><dd>{application.interview.modality}</dd>
+                      <dt>{application.interview.modality === "Online" ? "Link" : "Endereço"}</dt><dd className="break-words">{application.interview.modality === "Online" ? <a className="text-[#FFD287] underline" href={application.interview.location} target="_blank" rel="noreferrer">{application.interview.location}</a> : application.interview.location}</dd>
+                    </dl>
+                  ) : <p className="mt-3 text-sm text-slate-300">Aguardando agendamento</p>}
+                </section>
+              )}
+              {application.proposal && (
+                <section aria-label="Detalhes da proposta" className="rounded-xl border border-[#FFB020]/30 bg-[#FFB020]/5 p-4">
+                  <h4 className="font-bold">Proposta recebida</h4>
+                  <dl className="ag-summary mt-4"><dt>Empresa e vaga</dt><dd>{job?.company || "Empresa indisponível"} · {application.proposal.job_title}</dd><dt>Função oferecida</dt><dd>{application.proposal.job_title}</dd><dt>Remuneração</dt><dd>{application.proposal.salary_label}</dd><dt>Jornada</dt><dd>{application.proposal.weekly_hours}h/semana</dd><dt>Modalidade</dt><dd>{application.proposal.format}</dd><dt>Data de envio</dt><dd>{dateLabel(application.proposal.sent_at)}</dd></dl>
+                  <div className="mt-4 rounded-xl bg-white/5 p-4"><h5 className="text-sm font-bold">Mensagem da empresa</h5><p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-slate-300">{application.proposal.message}</p></div>
+                  <p className="mt-3 text-xs leading-6 text-slate-300">{application.hired_at ? "A proposta foi enviada antes da confirmação da contratação. Consulte a situação atual abaixo." : "Esta proposta não representa uma contratação confirmada."}</p>
+                </section>
+              )}
+              {application.hired_at && (
+                <section aria-label="Contratação e permanência" className="space-y-4 rounded-xl border border-green-400/25 bg-green-400/5 p-4">
+                  <h4 className="font-bold">Contratação confirmada</h4>
+                  <dl className="ag-summary"><dt>Situação</dt><dd>{stages[application.status]}</dd><dt>Confirmação pelo RH</dt><dd>{dateLabel(application.hired_at)}</dd><dt>Data de admissão</dt><dd>{application.admission_date ? calendarDateLabel(application.admission_date) : "Sem dados"}</dd></dl>
+                  <RetentionTimeline application={application} />
+                </section>
+              )}
+              {application.status === "closed" && (
+                <p role="status" className="rounded-xl border border-white/15 bg-white/5 p-4 text-sm leading-6 text-slate-200"><strong>Processo encerrado pelo RH</strong><br />Encerrado em {dateLabel(application.closed_at || application.updated_at)}. O histórico de entrevista e proposta foi preservado.</p>
+              )}
+              {application.status === "withdrawn" && (
+                <p role="status" className="rounded-xl border border-white/15 bg-white/5 p-4 text-sm leading-6 text-slate-200"><strong>Candidatura retirada por você</strong><br />Retirada registrada em {dateLabel(application.closed_at || application.updated_at)}.</p>
+              )}
               <ol className="space-y-2 text-sm text-slate-300">
                 <li>Candidatura: {dateLabel(application.created_at)}</li>
                 {application.interview_at && (
@@ -206,11 +275,16 @@ export default function DashboardMae() {
                     Contratação registrada: {dateLabel(application.hired_at)}
                   </li>
                 )}
-                {application.retained_at && (
-                  <li>
-                    Retenção em 30 dias confirmada:{" "}
-                    {dateLabel(application.retained_at)}
-                  </li>
+                {application.retention_30 ? (
+                  <li>30 dias: {application.retention_30.outcome === "retained" ? "permanência confirmada" : "desligamento registrado"} em {calendarDateLabel(application.retention_30.date)}</li>
+                ) : application.retained_at && (
+                  <li>Retenção em 30 dias confirmada: {dateLabel(application.retained_at)}</li>
+                )}
+                {application.retention_90 && (
+                  <li>90 dias: {application.retention_90.outcome === "retained" ? "permanência confirmada" : "desligamento registrado"} em {calendarDateLabel(application.retention_90.date)}</li>
+                )}
+                {application.closed_at && (
+                  <li>{application.status === "withdrawn" ? "Retirada pela candidata" : "Processo encerrado pelo RH"}: {dateLabel(application.closed_at)}</li>
                 )}
               </ol>
               <p className="text-xs text-slate-300">
@@ -235,7 +309,7 @@ export default function DashboardMae() {
                     Revogar contato
                   </button>
                 )}
-                {application.status !== "withdrawn" && (
+                {isActiveSelection(application.status) && (
                   <button
                     className="ag-button ag-button-secondary"
                     onClick={() => {

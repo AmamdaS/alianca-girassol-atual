@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import {
   BookOpen,
@@ -10,6 +10,7 @@ import {
   Menu,
   ShieldCheck,
   Users,
+  type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePilot } from "@/contexts/PilotContext";
@@ -25,10 +26,16 @@ export default function AppShell({
   title,
   children,
   role = "mae",
+  sections,
+  activeSection,
+  onSectionChange,
 }: {
   title: string;
   children: ReactNode;
   role?: UserType | "either";
+  sections?: { id: string; label: string; Icon: LucideIcon }[];
+  activeSection?: string;
+  onSectionChange?: (id: string) => void;
 }) {
   const {
     user,
@@ -43,6 +50,7 @@ export default function AppShell({
   const data = usePilot();
   const [path, navigate] = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuTitle = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (loading || error) return;
     if (!user)
@@ -99,10 +107,7 @@ export default function AppShell({
         </span>
       </Link>
       <nav aria-label="Área pessoal" className="space-y-2 p-4">
-        {[
-          ...links,
-          { href: "/meus-dados", label: "Meus dados", Icon: ShieldCheck },
-        ].map(({ href, label, Icon }) => (
+        {links.map(({ href, label, Icon }) => (
           <Link
             key={href}
             href={href}
@@ -114,6 +119,31 @@ export default function AppShell({
             {label}
           </Link>
         ))}
+        {sections && onSectionChange && (
+          <div className="space-y-1 border-l border-white/10 pl-3" aria-label="Etapas do painel empresarial">
+            {sections.map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                aria-current={activeSection === id ? "page" : undefined}
+                onClick={() => { onSectionChange(id); setMenuOpen(false); window.scrollTo(0, 0); }}
+                className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm ${activeSection === id ? "bg-[#FFB020]/15 text-[#FFD287]" : "text-slate-300 hover:bg-white/10"}`}
+              >
+                <Icon size={18} />
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        <Link
+          href="/meus-dados"
+          onClick={() => setMenuOpen(false)}
+          aria-current={path === "/meus-dados" ? "page" : undefined}
+          className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm ${path === "/meus-dados" ? "bg-[#FFB020]/15 text-[#FFD287]" : "text-slate-300 hover:bg-white/10"}`}
+        >
+          <ShieldCheck size={18} />
+          Meus dados
+        </Link>
       </nav>
       <div className="mt-auto space-y-3 border-t border-white/10 p-6">
         <Link href="/privacidade" className="block text-sm text-slate-300">
@@ -134,12 +164,12 @@ export default function AppShell({
       <a className="ag-skip-link" href="#conteudo-principal">
         Pular para o conteúdo
       </a>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/10 bg-[#080F1D] lg:flex print:hidden">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto border-r border-white/10 bg-[#080F1D] lg:flex print:hidden">
         {navigation}
       </aside>
       <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto border-white/20 bg-[#0A1628] text-white">
-          <DialogTitle>Menu Aliança Girassol</DialogTitle>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto border-white/20 bg-[#0A1628] text-white" onOpenAutoFocus={(event) => { event.preventDefault(); menuTitle.current?.focus({ preventScroll: true }); }}>
+          <DialogTitle ref={menuTitle} tabIndex={-1}>Menu Aliança Girassol</DialogTitle>
           <DialogDescription className="sr-only">
             Navegue pelas áreas da plataforma.
           </DialogDescription>

@@ -1,5 +1,5 @@
-import { Link } from "wouter";
-import { ArrowDown, ArrowRight, ArrowUpRight, BarChart3, BriefcaseBusiness, HeartHandshake, ShieldCheck, UsersRound } from "lucide-react";
+import { Link, useLocation } from "wouter";
+import { ArrowRight, ArrowUpRight, BarChart3, BriefcaseBusiness, ShieldCheck, UsersRound } from "lucide-react";
 import Header from "@/components/Header";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -17,8 +17,13 @@ const questions = [
 ];
 
 export default function ParaEmpresas() {
-  const { user } = useAuth();
+  const { user, account, startDemo } = useAuth();
+  const [, navigate] = useLocation();
   const access = user?.type === "empresa" ? "/dashboard/empresa" : "/login/empresa";
+  const openDemo = async () => {
+    if (account && !window.confirm("Para abrir a demonstração, sua sessão atual será encerrada. Continuar?")) return;
+    if (await startDemo("empresa")) navigate("/dashboard/empresa");
+  };
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#0A1628] text-white">
@@ -28,21 +33,20 @@ export default function ParaEmpresas() {
         <section id="inicio" className="relative isolate overflow-hidden border-b border-white/10 pb-20 pt-36 lg:pb-28 lg:pt-44">
           <div aria-hidden="true" className="pointer-events-none absolute -right-36 top-12 -z-10 h-[34rem] w-[34rem] rounded-full border border-[#FFB020]/15 bg-[#FFB020]/5 shadow-[0_0_100px_rgba(255,176,32,0.07)]" />
           <div aria-hidden="true" className="pointer-events-none absolute -right-16 top-32 -z-10 h-80 w-80 rounded-full border border-[#FFB020]/10" />
-          <div className="ag-container grid items-end gap-12 lg:grid-cols-[1.15fr_0.55fr]">
+          <div className="ag-container grid items-center gap-12 lg:grid-cols-[1fr_0.8fr]">
             <div className="max-w-3xl">
-              <p className="ag-eyebrow">ALIANÇA GIRASSOL / PARA EMPRESAS</p>
-              <h1 className="mt-6 text-[clamp(2.8rem,5.5vw,5rem)] font-extrabold leading-[1.08] tracking-[-0.055em]">Mais espaço para talentos.<br /><span className="text-[#FFB020]">Mais possibilidades para todos.</span></h1>
-              <p className="mt-7 max-w-xl text-base leading-8 text-slate-300 sm:text-lg">Sua empresa pode fazer parte de uma nova forma de conectar trabalho e cuidado. Conheça a proposta para oportunidades mais flexíveis e inclusivas.</p>
+              <div className="flex items-center gap-3"><img src="/imagens/girassol.png" alt="" className="h-14 w-14" /><p className="ag-eyebrow">ALIANÇA GIRASSOL / PARA EMPRESAS</p></div>
+              <h1 className="mt-6 text-[clamp(2.8rem,5.5vw,5rem)] font-extrabold leading-[1.08] tracking-[-0.055em]">Publique vagas flexíveis e <span className="text-[#FFB020]">acompanhe candidaturas.</span></h1>
+              <p className="mt-7 max-w-xl text-base leading-8 text-slate-300 sm:text-lg">Construa oportunidades claras e acompanhe cada etapa de uma seleção mais inclusiva.</p>
               <div className="mt-9 flex flex-wrap gap-3">
-                <Link href={access} className="ag-button ag-button-primary">Conhecer o espaço da empresa <ArrowUpRight size={18} /></Link>
-                <a href="#como-participar" className="ag-button ag-button-secondary">Como funciona <ArrowDown size={18} /></a>
+                <button type="button" onClick={() => void openDemo()} className="ag-button ag-button-primary">Explorar demonstração <ArrowUpRight size={18} /></button>
+                <Link href="/login/empresa" className="ag-button ag-button-secondary">Entrar na minha empresa <ArrowRight size={18} /></Link>
               </div>
-              <p className="mt-6 max-w-xl text-xs leading-6 text-slate-400">PROTÓTIPO EM VALIDAÇÃO · Na demonstração, vagas, pessoas e indicadores são fictícios. Nenhuma contratação é garantida.</p>
+              <p className="mt-6 max-w-xl text-xs leading-6 text-slate-400">ACESSO SEM CADASTRO · Dados fictícios, separados do piloto. Nenhuma contratação é garantida.</p>
             </div>
-            <div className="border-l-2 border-[#FFB020] pl-6 lg:mb-3 lg:pl-8">
-              <HeartHandshake size={28} className="text-[#FFB020]" aria-hidden="true" />
-              <p className="mt-5 text-xl font-bold leading-snug text-[#f5e8ce]">Uma oportunidade pode começar com uma conversa sobre flexibilidade.</p>
-              <p className="mt-4 text-sm leading-7 text-slate-400">Conectar habilidades e condições de trabalho, respeitando a escolha e a privacidade de cada pessoa.</p>
+            <div className="rounded-3xl border border-white/15 bg-[#101F35] p-5 shadow-2xl sm:p-7">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4"><span className="text-sm font-bold">Prévia do painel</span><span className="rounded-full bg-[#FFB020]/15 px-3 py-1 text-xs font-bold text-[#FFD287]">DEMONSTRAÇÃO</span></div>
+              <div className="mt-6 rounded-2xl border border-white/10 bg-[#172A43] p-5"><p className="text-xs font-bold uppercase tracking-widest text-[#FFD287]">Vaga fictícia · Aberta</p><h2 className="mt-3 text-xl font-bold">Assistente administrativa</h2><p className="mt-3 text-sm text-slate-300">Remota · 20 horas por semana</p><p className="mt-4 text-sm leading-7 text-slate-300">Reunião fixa às terças; demais horários combináveis.</p><button type="button" onClick={() => void openDemo()} className="mt-5 text-sm font-semibold text-[#FFD287] underline">Explorar o painel demonstrativo →</button></div>
             </div>
           </div>
         </section>

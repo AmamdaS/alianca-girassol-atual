@@ -32,6 +32,7 @@ interface AuthContextType {
   user: AuthUser | null;
   account: Account | null;
   profile: Profile | null;
+  demoMotherProfile: Profile;
   loading: boolean;
   error: string;
   isDemo: boolean;
@@ -55,7 +56,33 @@ function readDemo(): UserType | null {
     return null;
   }
 }
+function readDemoProfile(): Profile {
+  try {
+    const saved = JSON.parse(
+      sessionStorage.getItem("ag_demo_profile") || "null",
+    );
+    if (
+      saved &&
+      typeof saved.name === "string" &&
+      saved.data &&
+      Array.isArray(saved.data.skills) &&
+      Array.isArray(saved.data.windows) &&
+      Array.isArray(saved.data.formats)
+    ) {
+      return {
+        ...demoProfile,
+        name: saved.name,
+        data: { ...demoProfile.data, ...saved.data },
+      };
+    }
+  } catch {
+    return demoProfile;
+  }
+  return demoProfile;
+}
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const [demoMotherProfile, setDemoMotherProfile] =
+    useState<Profile>(readDemoProfile);
   const [demoRole, setDemoRole] = useState<UserType | null>(readDemo);
   const [account, setAccount] = useState<Account | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -78,7 +105,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       setDemoRole(null);
       sessionStorage.removeItem("ag_demo_role");
-      setProfile((current) => current?.user_id === authUser.id ? current : null);
+      setProfile((current) =>
+        current?.user_id === authUser.id ? current : null,
+      );
       setAccount({ id: authUser.id, email: authUser.email || "" });
       const { data: record, error: profileError } = await supabase
         .from("ag_profiles")
@@ -113,7 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadProfile]);
   const activeProfile = demoRole
     ? demoRole === "mae"
-      ? demoProfile
+      ? demoMotherProfile
       : demoCompany
     : profile;
   const user = activeProfile
@@ -164,10 +193,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     type: UserType,
     data: ProfileData,
   ) => {
-    if (demoRole)
-      throw new Error(
-        "A demonstração não registra dados pessoais. Crie uma conta para salvar seu perfil.",
-      );
+    if (demoRole) {
+      if (demoRole !== "mae" || type !== "mae")
+        throw new Error(
+          "A edição demonstrativa está disponível para o perfil de mãe.",
+        );
+      const record: Profile = {
+        ...demoProfile,
+        name: name.trim(),
+        data: {
+          ...demoProfile.data,
+          city: data.city,
+          profession: data.profession,
+          experience: data.experience,
+          skills: data.skills,
+          weekly_hours: data.weekly_hours,
+          windows: data.windows,
+          formats: data.formats,
+          minimum_income: data.minimum_income,
+          contracts: data.contracts,
+          consent_profile: data.consent_profile,
+        },
+      };
+      try {
+        sessionStorage.setItem("ag_demo_profile", JSON.stringify(record));
+      } catch {
+        throw new Error("Não foi possível salvar a demonstração nesta aba.");
+      }
+      setDemoMotherProfile(record);
+      return;
+    }
     const { data: verified, error: authError } = await supabase.auth.getUser();
     if (authError || !verified.user)
       throw new Error("Entre na sua conta para salvar o perfil.");
@@ -212,6 +267,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         account,
         profile: activeProfile,
+        demoMotherProfile,
         loading,
         error,
         isDemo: !!demoRole,

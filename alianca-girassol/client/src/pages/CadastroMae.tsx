@@ -37,7 +37,7 @@ export default function CadastroMae() {
   const [, navigate] = useLocation();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (profile && !isDemo) {
+    if (profile && profile.user_type === "mae") {
       setName(profile.name);
       setForm({ ...emptyProfile, ...profile.data });
     }
@@ -71,7 +71,11 @@ export default function CadastroMae() {
     setBusy(true);
     try {
       await saveProfile(name, "mae", form);
-      toast.success("Perfil salvo com suas escolhas de privacidade.");
+      toast.success(
+        isDemo
+          ? "Perfil fictício salvo somente nesta aba."
+          : "Perfil salvo com suas escolhas de privacidade.",
+      );
       navigate("/dashboard/mae");
     } catch (error) {
       setFailure(errorMessage(error));
@@ -97,9 +101,9 @@ export default function CadastroMae() {
           </div>
         </div>
         <p className="ag-notice mb-6">
-          Piloto em validação, com foco inicial em mães cuidadoras de crianças
-          com TEA. Não solicitamos nome, idade, documento ou diagnóstico de
-          crianças. Durante testes, use somente dados fictícios.
+          {isDemo
+            ? "Demonstração: use exclusivamente informações fictícias. O perfil fica nesta aba e não cria conta nem altera o banco."
+            : "Piloto em validação, com foco inicial em mães cuidadoras de crianças com TEA. Não solicitamos nome, idade, documento ou diagnóstico de crianças. Durante testes, use somente dados fictícios."}
         </p>
         <ol
           aria-label="Etapas do cadastro"
@@ -129,7 +133,7 @@ export default function CadastroMae() {
           )}
           {step === 0 && (
             <>
-              {!account || isDemo ? (
+              {!account && !isDemo ? (
                 <div className="space-y-4">
                   <p className="leading-7 text-slate-300">
                     Primeiro crie sua conta ou entre. Confirme o e-mail na
@@ -148,7 +152,9 @@ export default function CadastroMae() {
                 <>
                   <p className="flex items-center gap-2 text-sm text-green-300">
                     <CheckCircle2 size={18} />
-                    Conta autenticada: {account.email}
+                    {isDemo
+                      ? "Perfil fictício de demonstração"
+                      : `Conta autenticada: ${account?.email}`}
                   </p>
                   <Field
                     label="Nome completo"
@@ -263,20 +269,21 @@ export default function CadastroMae() {
           {step === 2 && (
             <>
               <p className="text-sm leading-6 text-slate-300">
-                As três escolhas abaixo são independentes e começam desmarcadas.
-                Você pode mudá-las em Meus dados. O Índice Girassol atual usa
-                preferências profissionais, não diagnósticos nem a intensidade
-                do cuidado.
+                {isDemo
+                  ? "Demonstração: escolha se o perfil profissional fictício aparece à empresa simulada. Nenhuma autorização real é registrada."
+                  : "As três escolhas abaixo são independentes e começam desmarcadas. Você pode mudá-las em Meus dados. O Índice Girassol atual usa preferências profissionais, não diagnósticos nem a intensidade do cuidado."}
               </p>
-              <Consent
-                checked={form.consent_care}
-                onChange={(value) => update("consent_care", value)}
-              >
-                Autorizo guardar minha rotina de cuidado para estudar
-                compatibilidade e flexibilidade no piloto. Opcional; não é
-                compartilhada com empresas e não altera a pontuação atual.
-              </Consent>
-              {form.consent_care && (
+              {!isDemo && (
+                <Consent
+                  checked={form.consent_care}
+                  onChange={(value) => update("consent_care", value)}
+                >
+                  Autorizo guardar minha rotina de cuidado para estudar
+                  compatibilidade e flexibilidade no piloto. Opcional; não é
+                  compartilhada com empresas e não altera a pontuação atual.
+                </Consent>
+              )}
+              {!isDemo && form.consent_care && (
                 <div className="space-y-5 rounded-2xl border border-[#FFB020]/25 p-5">
                   <SelectField
                     label="Intensidade de apoio na rotina"
@@ -324,25 +331,29 @@ export default function CadastroMae() {
                 enviar uma candidatura. Meu e-mail só será liberado com
                 autorização de contato por vaga.
               </Consent>
-              <Consent
-                checked={form.consent_community}
-                onChange={(value) => update("consent_community", value)}
-              >
-                Quero participar da Rede de Elos quando a comunidade moderada
-                for ativada. Somente primeiro nome, região ampla e habilidades
-                poderão compor meu perfil. Nesta versão nenhum perfil real é
-                publicado na rede.
-              </Consent>
-              <Consent
-                required
-                checked={form.pilot_terms}
-                onChange={(value) => update("pilot_terms", value)}
-              >
-                Li a política de privacidade e aceito participar voluntariamente
-                do piloto. Não há promessa de emprego, renda, certificação ou
-                cobrança. Posso retirar os consentimentos e solicitar exclusão.
-                Tenho 18 anos ou mais.
-              </Consent>
+              {!isDemo && (
+                <Consent
+                  checked={form.consent_community}
+                  onChange={(value) => update("consent_community", value)}
+                >
+                  Quero participar da Rede de Elos quando a comunidade moderada
+                  for ativada. Somente primeiro nome, região ampla e habilidades
+                  poderão compor meu perfil. Nesta versão nenhum perfil real é
+                  publicado na rede.
+                </Consent>
+              )}
+              {!isDemo && (
+                <Consent
+                  required
+                  checked={form.pilot_terms}
+                  onChange={(value) => update("pilot_terms", value)}
+                >
+                  Li a política de privacidade e aceito participar
+                  voluntariamente do piloto. Não há promessa de emprego, renda,
+                  certificação ou cobrança. Posso retirar os consentimentos e
+                  solicitar exclusão. Tenho 18 anos ou mais.
+                </Consent>
+              )}
               <Link
                 href="/privacidade"
                 target="_blank"
@@ -362,7 +373,7 @@ export default function CadastroMae() {
                 <dt>Nome</dt>
                 <dd>{name}</dd>
                 <dt>E-mail</dt>
-                <dd>{account?.email}</dd>
+                <dd>{isDemo ? "demonstracao@example.test" : account?.email}</dd>
                 <dt>Cidade</dt>
                 <dd>{form.city}</dd>
                 <dt>Habilidades</dt>
@@ -411,8 +422,7 @@ export default function CadastroMae() {
               disabled={
                 busy ||
                 loading ||
-                !account ||
-                isDemo ||
+                (!account && !isDemo) ||
                 profile?.user_type === "empresa"
               }
             >
