@@ -1,0 +1,10 @@
+{
+  "deploy": {
+    "type": "static",
+    "rootDir": "alianca-girassol",
+    "installCmd": "corepack pnpm install --frozen-lockfile --config.@verdent:registry=https://npm.verdent.app",
+    "buildCmd": "npm run build",
+    "outputDir": "dist/public",
+    "entryFile": "index.html"
+  }
+}
