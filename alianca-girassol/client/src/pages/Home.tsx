@@ -41,8 +41,19 @@ export default function Home() {
       <a href="#conteudo-principal" className="ag-skip-link">Pular para o conteúdo</a>
       <Header />
       <main id="conteudo-principal" tabIndex={-1}>
-        <section id="inicio" aria-labelledby="entrada-titulo" className="border-b border-white/10">
-          <div className="ag-container grid items-center gap-12 pb-16 pt-28 sm:pt-32 lg:min-h-[820px] lg:grid-cols-[1.02fr_0.98fr] lg:gap-16 lg:pb-20 lg:pt-28">
+        <section id="inicio" aria-labelledby="entrada-titulo" className="relative isolate overflow-hidden border-b border-white/10">
+          <img
+            src="/imagens/mae-e-filho-home-768.webp"
+            srcSet="/imagens/mae-e-filho-home-480.webp 480w, /imagens/mae-e-filho-home-768.webp 768w, /imagens/mae-e-filho-home-1200.webp 1200w"
+            sizes="100vw"
+            width={1200}
+            height={800}
+            fetchPriority="high"
+            alt="Mãe e filho entre girassóis. Imagem ilustrativa."
+            className="absolute inset-0 -z-20 h-full w-full object-contain object-bottom lg:object-cover lg:object-[60%_center]"
+          />
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-b from-[#0A1628] via-[#0A1628]/75 to-[#0A1628]/15 lg:bg-gradient-to-r lg:from-[#0A1628] lg:via-[#0A1628]/70 lg:via-40% lg:to-[#0A1628]/5" />
+          <div className="ag-container relative grid items-center gap-12 pb-[72vw] pt-24 sm:pb-[70vw] sm:pt-32 lg:min-h-[820px] lg:grid-cols-[1.02fr_0.98fr] lg:gap-16 lg:pb-20 lg:pt-28">
             <div className="max-w-[680px]">
               <p className="inline-flex items-center gap-2 rounded-full border border-[#FFB020]/30 bg-[#FFB020]/10 px-4 py-2 text-xs font-bold tracking-wide text-[#FFD287]">
                 <Heart size={15} aria-hidden="true" /> HRTech de impacto social · protótipo em validação
@@ -68,28 +79,7 @@ export default function Home() {
                 <span className="text-xs leading-6 text-slate-400">Vagas, pessoas e indicadores fictícios.</span>
               </div>
             </div>
-            <figure className="min-w-0 lg:justify-self-end">
-              <div className="overflow-hidden rounded-3xl border border-[#FFB020]/25 bg-[#101F35] shadow-2xl shadow-black/20">
-                <picture>
-                  <source
-                    media="(max-width: 639px)"
-                    srcSet="/imagens/mae-e-filho-home-480.webp 480w, /imagens/mae-e-filho-home-768.webp 768w"
-                    sizes="100vw"
-                  />
-                  <img
-                    src="/imagens/mae-e-filho-home-768.webp"
-                    srcSet="/imagens/mae-e-filho-home-768.webp 768w, /imagens/mae-e-filho-home-1200.webp 1200w"
-                    sizes="(min-width: 1024px) 46vw, 100vw"
-                    width={768}
-                    height={512}
-                    fetchPriority="high"
-                    alt="Mãe e filho entre girassóis. Imagem ilustrativa."
-                    className="aspect-[3/2] h-auto w-full object-cover object-[66%_center] lg:aspect-square"
-                  />
-                </picture>
-              </div>
-              <figcaption className="mt-3 text-xs leading-6 text-slate-400">Cuidado e vida profissional na mesma jornada.</figcaption>
-            </figure>
+            <p className="absolute inset-x-0 bottom-5 text-center text-xs leading-6 text-slate-200 lg:inset-x-auto lg:bottom-8 lg:right-0">Cuidado e vida profissional na mesma jornada.</p>
           </div>
         </section>
 

@@ -8,7 +8,7 @@ const dataUses = [
   { data: "Conta e perfil do piloto", purpose: "E-mail para autenticação e dados profissionais, como nome, cidade, habilidades e experiência, para apresentar oportunidades e apoiar escolhas.", control: "A pessoa pode revisar o perfil e as escolhas em Meus dados. Prazo de retenção e descarte ainda dependem de definição." },
   { data: "Candidaturas e consentimentos", purpose: "Acompanhar candidaturas e etapas, registrar autorizações e pedidos de privacidade. O contato é autorizado separadamente em cada candidatura.", control: "Autorizações podem ser revistas; registros mínimos de consentimento permanecem. Uma solicitação de exclusão depende de análise humana." },
   { data: "Informações de cuidado", purpose: "Campos opcionais de rotina, quando autorizados, para estudo futuro de flexibilidade; não são usados no cálculo atual. Não solicitamos nome, documento ou diagnóstico de crianças.", control: "A revogação remove os campos de rotina do perfil ativo; isso não apaga cópias já recebidas ou backups automaticamente." },
-  { data: "Acesso e serviços externos", purpose: "A hospedagem e os serviços utilizados podem tratar dados técnicos. O site carrega fontes do Google e apresenta um vídeo incorporado do YouTube em modo de privacidade aprimorada.", control: "Esses serviços têm políticas próprias. O controle local não apaga dados mantidos por eles nem arquivos já baixados." },
+  { data: "Acesso e serviços externos", purpose: "A hospedagem e os serviços utilizados podem tratar dados técnicos. O site carrega fontes do Google.", control: "Esses serviços têm políticas próprias. O controle local não apaga dados mantidos por eles nem arquivos já baixados." },
 ];
 
 const rights = [

@@ -4,7 +4,9 @@ Protótipo HRTech/EdTech voltado à inclusão profissional de mães cuidadoras. 
 
 ## Executar localmente
 
-Requisitos: Node.js e Corepack/pnpm. No diretório `alianca-girassol`, instale com o comando de `installCmd` definido em `.verdentc.json`, que inclui o registro necessário para o pacote de autenticação. Depois use `npm run dev`, `npm test`, `npm run check` e `npm run build`. O build estático é emitido em `alianca-girassol/dist/public`.
+Requisitos: Node.js e Corepack/pnpm. A partir da raiz, os comandos `npm run dev`, `npm test`, `npm run check` e `npm run build` executam a aplicação oficial azul-marinho em `alianca-girassol/`.
+
+Antes da primeira execução, instale as dependências oficiais no diretório `alianca-girassol` com o comando de `installCmd` definido em `.verdentc.json`, que inclui o registro necessário para o pacote de autenticação. O build estático é emitido em `alianca-girassol/dist/public`. A aplicação bege anterior permanece na raiz apenas como backup e não é iniciada pelos comandos acima.
 
 O Supabase e a autenticação exigem a configuração pública de runtime do projeto, gerida pela plataforma. Não inserir chaves administrativas em código ou em variáveis `VITE_`. O contrato de publicação está em `.verdentc.json`. Não publicar sem validar e autorizar a versão desejada.
 
